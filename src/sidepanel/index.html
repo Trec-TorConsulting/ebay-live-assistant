@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>eBay Live Assistant</title>
+  <style>
+    :root {
+      --bg: #14171c;
+      --card-bg: #1e2229;
+      --border: #2c323d;
+      --text: #f8f9fa;
+      --text-muted: #868e96;
+      --primary: #0064d2;
+      --primary-hover: #0053b3;
+      --accent-red: #e53238;
+      --accent-green: #2ecc71;
+      --accent-gold: #f5af19;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 13px;
+      line-height: 1.4;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card-bg);
+    }
+    .logo-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      color: #3880ff;
+    }
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-red);
+      display: inline-block;
+    }
+    nav {
+      display: flex;
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+    nav button {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      padding: 10px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      border-bottom: 2px solid transparent;
+    }
+    nav button.active {
+      color: #fff;
+      border-bottom-color: var(--primary);
+    }
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .card h3 {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #fff;
+    }
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .btn-block { width: 100%; }
+    .badge {
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .badge-steal { background: rgba(46, 204, 113, 0.2); color: var(--accent-green); border: 1px solid var(--accent-green); }
+    .badge-deal { background: rgba(56, 128, 255, 0.2); color: #3880ff; border: 1px solid #3880ff; }
+    .form-group { margin-bottom: 10px; }
+    .form-group label { display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
+    .form-control {
+      width: 100%;
+      background: #14171c;
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 6px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo-badge">
+      <span class="live-dot"></span>
+      <span>eBay Live Assistant</span>
+    </div>
+    <span id="stream-status" style="font-size: 11px; color: var(--text-muted);">Active Stream</span>
+  </header>
+
+  <nav id="tabs">
+    <button class="active" data-tab="tab-live">Live</button>
+    <button data-tab="tab-deals">Deals</button>
+    <button data-tab="tab-guard">Bid Guard</button>
+    <button data-tab="tab-buys">Buys</button>
+    <button data-tab="tab-alerts">Alerts</button>
+    <button data-tab="tab-settings">Settings</button>
+    <button data-tab="tab-diagnostics">Diagnostics</button>
+  </nav>
+
+  <main>
+    <!-- LIVE PANEL -->
+    <div id="tab-live" class="panel active">
+      <div class="card">
+        <h3>Current Auction</h3>
+        <div id="lot-title" style="font-weight: 600; font-size: 14px; margin-bottom: 6px;">Waiting for active lot…</div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+          <div>Current: <span id="current-bid" style="font-weight: 700; color: var(--accent-green);">$0.00</span></div>
+          <div>Next: <span id="next-bid" style="font-weight: 700;">$0.00</span></div>
+        </div>
+        <button id="btn-appraise" class="btn btn-block">Appraise Active Lot (Alt+Shift+V)</button>
+      </div>
+
+      <div class="card" id="appraisal-card" style="display: none;">
+        <h3>Appraisal Result</h3>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+          <span>Fair Market Value:</span>
+          <span id="appraisal-val" style="font-weight: 700; color: var(--accent-green);">$0.00</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+          <span>Suggested Max (80%):</span>
+          <span id="appraisal-max" style="font-weight: 700;">$0.00</span>
+        </div>
+        <div style="font-size: 11px; color: var(--text-muted);" id="appraisal-basis">Basis: eBay Sold Comps (5 sales)</div>
+      </div>
+    </div>
+
+    <!-- DEALS PANEL -->
+    <div id="tab-deals" class="panel">
+      <div class="card">
+        <h3>Store Catalog & Buy-It-Now Deals</h3>
+        <div id="deals-list">
+          <p style="color: var(--text-muted); font-size: 12px;">Scan the shop drawer to discover Steals and Deals.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- BID GUARD PANEL -->
+    <div id="tab-guard" class="panel">
+      <div class="card">
+        <h3>Bid Ceiling & Safety</h3>
+        <div class="form-group">
+          <label>Lot Ceiling ($)</label>
+          <input type="number" id="input-lot-ceiling" class="form-control" placeholder="Optional max bid for active lot" />
+        </div>
+        <div class="form-group">
+          <label>Stream Budget ($)</label>
+          <input type="number" id="input-stream-budget" class="form-control" value="500" />
+        </div>
+        <div class="form-group">
+          <label>Sales Tax Rate (%)</label>
+          <input type="number" id="input-sales-tax" class="form-control" value="8.25" />
+        </div>
+      </div>
+    </div>
+
+    <!-- BUYS PANEL -->
+    <div id="tab-buys" class="panel">
+      <div class="card">
+        <h3>Purchase History & Equity</h3>
+        <div id="buys-list">
+          <p style="color: var(--text-muted); font-size: 12px;">No purchases logged for this stream yet.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALERTS PANEL -->
+    <div id="tab-alerts" class="panel">
+      <div class="card">
+        <h3>Alerts & Notifications</h3>
+        <div id="alerts-list">
+          <p style="color: var(--text-muted); font-size: 12px;">Outbid notifications, timer ticks, and wishlist alerts appear here.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS PANEL -->
+    <div id="tab-settings" class="panel">
+      <div class="card">
+        <h3>API Keys (Stored Locally)</h3>
+        <div class="form-group">
+          <label>Gemini API Key</label>
+          <input type="password" id="cfg-gemini-key" class="form-control" placeholder="AIzaSy..." />
+        </div>
+        <div class="form-group">
+          <label>PSA API Token</label>
+          <input type="password" id="cfg-psa-token" class="form-control" placeholder="Token..." />
+        </div>
+        <div class="form-group">
+          <label>PCGS API Token</label>
+          <input type="password" id="cfg-pcgs-token" class="form-control" placeholder="Token..." />
+        </div>
+        <div class="form-group">
+          <label>Ollama Server URL</label>
+          <input type="text" id="cfg-ollama-url" class="form-control" value="http://127.0.0.1:11434" />
+        </div>
+        <button id="btn-save-settings" class="btn btn-block">Save Settings</button>
+      </div>
+    </div>
+
+    <!-- DIAGNOSTICS PANEL -->
+    <div id="tab-diagnostics" class="panel">
+      <div class="card">
+        <h3>DOM Selector Health</h3>
+        <div id="diagnostics-status" style="font-size: 12px; color: var(--text-muted);">
+          Inspects eBay Live layout elements and active hooks.
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="./index.ts"></script>
+</body>
+</html>
